@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sharma Sweets // Interactive Sundae Builder</title>
+  <style>
+    :root {
+      --bg: #120d0a;
+      --panel: #1b1410;
+      --panel-2: #241b15;
+      --ink: #f7efe6;
+      --muted: rgba(247, 239, 230, 0.72);
+      --accent: #e59a59;
+      --line: rgba(247, 239, 230, 0.14);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      min-height: 100vh;
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Stage */
+    .stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(24px + var(--safe-top)) 20px 22px;
+      min-height: 82vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, rgba(229, 154, 89, 0.22), rgba(18, 13, 10, 0.96) 72%);
+    }
+
+    .stage-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.34;
+      filter: blur(2px) saturate(1.12);
+      pointer-events: none;
+    }
+
+    .stage-bg.is-hidden {
+      display: none;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-kicker {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .brand {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(1.5rem, 4.2vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      line-height: 1.05;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: rgba(27, 20, 16, 0.92);
+      border: 1px solid rgba(229, 154, 89, 0.45);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    /* Sundae Photo Stack */
+    .sundae-wrap {
+      position: relative;
+      z-index: 2;
+      margin: 18px auto;
+      width: min(360px, 88vw);
+      height: 455px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .layer-img {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px) scale(0.95);
+      object-fit: cover;
+      border-radius: 26px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+      pointer-events: none;
+    }
+
+    .layer-img.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .layer-img.is-hidden {
+      display: none;
+    }
+
+    .img-glass {
+      bottom: 8px;
+      width: 225px;
+      height: 270px;
+      z-index: 1;
+      mix-blend-mode: lighten;
+      border-radius: 34px;
+    }
+
+    .img-scoop-base {
+      bottom: 118px;
+      width: 170px;
+      height: 125px;
+      z-index: 2;
+      border-radius: 50% 50% 38% 38%;
+    }
+
+    .img-scoop-top {
+      bottom: 196px;
+      width: 188px;
+      height: 135px;
+      z-index: 3;
+      border-radius: 54% 54% 36% 36%;
+    }
+
+    .img-drizzle {
+      bottom: 182px;
+      width: 196px;
+      height: 155px;
+      z-index: 4;
+      mix-blend-mode: screen;
+      border-radius: 44px;
+    }
+
+    .img-cream {
+      bottom: 294px;
+      width: 162px;
+      height: 132px;
+      z-index: 5;
+      border-radius: 52% 52% 28% 28%;
+    }
+
+    /* Configurator Panel */
+    .panel {
+      background: var(--panel);
+      border-left: 1px solid var(--line);
+      padding: 20px 20px calc(24px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .panel {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+      }
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+    }
+
+    .price {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .group-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .opt {
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--ink);
+      cursor: pointer;
+      min-height: 44px;
+      transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
+    }
+
+    .opt:hover {
+      transform: translateY(-1px);
+    }
+
+    .opt.is-active {
+      border-color: var(--accent);
+      background: rgba(229, 154, 89, 0.18);
+    }
+
+    .opt small {
+      display: block;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .cta {
+      margin-top: auto;
+      width: 100%;
+      padding: 14px;
+      min-height: 46px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #16100c;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* Checkout Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal {
+      width: min(420px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .mode-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+
+    .confirmation {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(229, 154, 89, 0.14);
+      border: 1px solid rgba(229, 154, 89, 0.42);
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .confirmation.is-visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="stage">
+      <img
+        class="stage-bg"
+        src="sundae-bg.jpg"
+        alt="Sharma Sweets cafe counter"
+        onerror="this.classList.add('is-hidden')"
+      />
+
+      <div class="topbar">
+        <div class="brand-wrap">
+          <span class="brand-kicker">Since 1965 &bull; Sundae Bar</span>
+          <div class="brand">Sharma Sweets</div>
+        </div>
+        <div class="badge" id="summary-pill">Berry Swirl</div>
+      </div>
+
+      <div class="sundae-wrap" aria-live="polite">
+        <img
+          class="layer-img img-glass is-visible"
+          src="glass-sundae.jpg"
+          alt="Sundae glass"
+          onerror="this.classList.add('is-hidden')"
+        />
+        <img
+          class="layer-img img-scoop-base is-visible"
+          src="scoop-cookie.jpg"
+          alt="Cookies and cream base scoop"
+          onerror="this.classList.add('is-hidden')"
+        />
+        <img
+          class="layer-img img-scoop-top is-visible"
+          id="img-scoop-top"
+          src="scoop-berry.jpg"
+          alt="Top ice cream scoop"
+          onerror="this.classList.add('is-hidden')"
+        />
+        <img
+          class="layer-img img-drizzle"
+          id="img-drizzle"
+          src="drizzle-choco.jpg"
+          alt="Sauce drizzle"
+          onerror="this.classList.add('is-hidden')"
+        />
+        <img
+          class="layer-img img-cream"
+          id="img-cream"
+          src="topping-cream.jpg"
+          alt="Whipped cream and cherry"
+          onerror="this.classList.add('is-hidden')"
+        />
+      </div>
+
+      <div class="topbar">
+        <small style="color:var(--muted)">Sharma Sweets &bull; Photo layer builder</small>
+        <small id="status-note" style="color:var(--accent)">Ready</small>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="panel-head">
+        <div>
+          <div style="font-weight:700;font-size:1.15rem;">Sharma Sweets Sundae</div>
+          <small style="color:var(--muted)">Tap options to animate</small>
+        </div>
+        <div class="price" id="total-price">$14.00</div>
+      </div>
+
+      <div>
+        <div class="group-title">Scoop</div>
+        <div class="options" id="scoop-options">
+          <button type="button" class="opt is-active" data-group="scoop" data-value="berry" data-img="scoop-berry.jpg" data-price="0">
+            Berry Swirl<small>Included</small>
+          </button>
+          <button type="button" class="opt" data-group="scoop" data-value="cookie" data-img="scoop-cookie.jpg" data-price="1.5">
+            Cookies &amp; Cream<small>+$1.50</small>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="group-title">Drizzle</div>
+        <div class="options" id="drizzle-options">
+          <button type="button" class="opt is-active" data-group="drizzle" data-value="none" data-label="None" data-price="0">
+            None<small>$0.00</small>
+          </button>
+          <button type="button" class="opt" data-group="drizzle" data-value="choco" data-label="Hot Fudge" data-img="drizzle-choco.jpg" data-price="2.0">
+            Hot Fudge<small>+$2.00</small>
+          </button>
+          <button type="button" class="opt" data-group="drizzle" data-value="caramel" data-label="Salted Caramel" data-img="drizzle-caramel.jpg" data-price="2.0">
+            Salted Caramel<small>+$2.00</small>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="group-title">Crunch</div>
+        <div class="options" id="crunch-options">
+          <button type="button" class="opt is-active" data-group="crunch" data-value="off" data-price="0">
+            Classic<small>$0.00</small>
+          </button>
+          <button type="button" class="opt" data-group="crunch" data-value="on" data-price="1.75">
+            Waffle Bits<small>+$1.75</small>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="group-title">Toppings</div>
+        <div class="options" id="topping-options">
+          <button type="button" class="opt is-active" data-group="cream" data-value="off" data-price="0">
+            No Cream<small>$0.00</small>
+          </button>
+          <button type="button" class="opt" data-group="cream" data-value="on" data-price="3.25">
+            Whipped + Cherry<small>+$3.25</small>
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="cta" id="open-checkout">Continue</button>
+    </aside>
+  </div>
+
+  <div class="modal-backdrop" id="checkout-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <h2 id="modal-title" style="margin:0 0 6px;">How should we get it to you?</h2>
+      <div class="mode-row">
+        <button type="button" class="opt is-active" data-mode="Pickup">Pickup<small>Ready in 10 min</small></button>
+        <button type="button" class="opt" data-mode="Delivery">Delivery<small>Chilled courier</small></button>
+      </div>
+      <input class="input" id="addr-input" type="text" placeholder="Enter pickup note or street address" />
+      <div class="confirmation" id="order-confirmation" role="status" aria-live="polite"></div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="opt" style="flex:1;text-align:center;" id="close-modal">Cancel</button>
+        <button type="button" class="cta" style="flex:2;margin-top:0;" id="confirm-order">Confirm Order</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        scoop: { value: 'berry', img: 'scoop-berry.jpg', price: 0, label: 'Berry Swirl' },
+        drizzle: { value: 'none', img: '', price: 0, label: 'None' },
+        crunch: { value: 'off', price: 0 },
+        cream: { value: 'off', price: 0 },
+        mode: 'Pickup'
+      };
+
+      const basePrice = 14.0;
+      const scoopTopImg = document.getElementById('img-scoop-top');
+      const drizzleImg = document.getElementById('img-drizzle');
+      const creamImg = document.getElementById('img-cream');
+      const priceEl = document.getElementById('total-price');
+      const pillEl = document.getElementById('summary-pill');
+      const noteEl = document.getElementById('status-note');
+
+      function render() {
+        if (state.scoop.img) {
+          scoopTopImg.classList.remove('is-hidden');
+          scoopTopImg.src = state.scoop.img;
+        }
+
+        if (state.drizzle.value !== 'none' && state.drizzle.img) {
+          drizzleImg.classList.remove('is-hidden');
+          drizzleImg.src = state.drizzle.img;
+          requestAnimationFrame(() => drizzleImg.classList.add('is-visible'));
+        } else {
+          drizzleImg.classList.remove('is-visible');
+        }
+
+        if (state.cream.value === 'on') {
+          creamImg.classList.remove('is-hidden');
+          requestAnimationFrame(() => creamImg.classList.add('is-visible'));
+        } else {
+          creamImg.classList.remove('is-visible');
+        }
+
+        const total =
+          basePrice +
+          state.scoop.price +
+          state.drizzle.price +
+          state.crunch.price +
+          state.cream.price;
+
+        priceEl.textContent = '$' + total.toFixed(2);
+        pillEl.textContent =
+          state.scoop.label +
+          (state.drizzle.value !== 'none' ? ' + ' + state.drizzle.label : '');
+      }
+
+      document.querySelectorAll('.opt[data-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const group = btn.dataset.group;
+          btn.parentElement.querySelectorAll('.opt').forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+
+          const price = parseFloat(btn.dataset.price || '0') || 0;
+          if (group === 'scoop') {
+            const labelNode = btn.firstChild;
+            state.scoop = {
+              value: btn.dataset.value,
+              img: btn.dataset.img || 'scoop-berry.jpg',
+              price,
+              label: (labelNode && labelNode.textContent ? labelNode.textContent : btn.textContent).trim()
+            };
+          } else if (group === 'drizzle') {
+            state.drizzle = {
+              value: btn.dataset.value,
+              img: btn.dataset.img || '',
+              label: btn.dataset.label || btn.dataset.value,
+              price
+            };
+          } else {
+            state[group] = { value: btn.dataset.value, price };
+          }
+          noteEl.textContent = 'Updated: ' + group;
+          render();
+        });
+      });
+
+      const modal = document.getElementById('checkout-modal');
+      const addrInput = document.getElementById('addr-input');
+      const confirmationEl = document.getElementById('order-confirmation');
+
+      function openModal() {
+        confirmationEl.classList.remove('is-visible');
+        confirmationEl.textContent = '';
+        modal.classList.add('is-open');
+      }
+
+      function closeModal() {
+        modal.classList.remove('is-open');
+      }
+
+      document.getElementById('open-checkout').addEventListener('click', openModal);
+      document.getElementById('close-modal').addEventListener('click', closeModal);
+
+      modal.addEventListener('click', (event) => {
+        if (event.target === modal) closeModal();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && modal.classList.contains('is-open')) {
+          closeModal();
+        }
+      });
+
+      modal.querySelectorAll('.opt[data-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modal.querySelectorAll('.opt[data-mode]').forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          state.mode = btn.dataset.mode;
+        });
+      });
+
+      document.getElementById('confirm-order').addEventListener('click', () => {
+        const note = addrInput.value.trim();
+        const summary =
+          state.mode +
+          ' confirmed (' +
+          priceEl.textContent +
+          ')' +
+          (note ? ' — ' + note : '');
+        noteEl.textContent = summary;
+        confirmationEl.textContent = summary;
+        confirmationEl.classList.add('is-visible');
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
